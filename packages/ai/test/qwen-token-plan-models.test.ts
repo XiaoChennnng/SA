@@ -109,23 +109,25 @@ const QWEN_THINKING_MODEL_CASES: QwenTokenPlanModelCase[] = [
 	...INDIVIDUAL_TEXT_MODELS.map((modelId) => ({ provider: "qwen-token-plan-individual" as const, modelId })),
 ];
 
-const QWEN_REASONING_EFFORT_MODELS = [
-	"deepseek-v4-flash-0731",
-	"deepseek-v4-pro",
-	"glm-5",
-	"glm-5.1",
-	"glm-5.2",
-] as const;
+const QWEN_REASONING_EFFORT_MODELS = ["deepseek-v4-pro", "glm-5", "glm-5.1", "glm-5.2"] as const;
 const QWEN38_MODELS = ["qwen3.8-flash", "qwen3.8-max"] as const;
 
 const QWEN_REASONING_EFFORT_MODEL_CASES: QwenTokenPlanModelCase[] = [
 	...(["qwen-token-plan", "qwen-token-plan-cn"] as const).flatMap((provider) =>
 		QWEN_REASONING_EFFORT_MODELS.map((modelId) => ({ provider, modelId })),
 	),
-	...["deepseek-v4-flash-0731", "deepseek-v4-pro", "deepseek-v4-pro-0813", "glm-5.2"].map((modelId) => ({
+	...["deepseek-v4-pro", "glm-5.2"].map((modelId) => ({
 		provider: "qwen-token-plan-individual" as const,
 		modelId,
 	})),
+];
+
+const QWEN_LOW_REASONING_EFFORT_MODEL_CASES: QwenTokenPlanModelCase[] = [
+	...(["qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual"] as const).map((provider) => ({
+		provider,
+		modelId: "deepseek-v4-flash-0731",
+	})),
+	{ provider: "qwen-token-plan-individual", modelId: "deepseek-v4-pro-0813" },
 ];
 
 const QWEN38_MODEL_CASES: QwenTokenPlanModelCase[] = (
@@ -206,6 +208,24 @@ describe("Qwen Token Plan models", () => {
 			expect(model.thinkingLevelMap).toMatchObject({
 				minimal: null,
 				low: null,
+				medium: null,
+				high: "high",
+				xhigh: null,
+				max: "max",
+			});
+		},
+	);
+
+	it.each(QWEN_LOW_REASONING_EFFORT_MODEL_CASES)(
+		"exposes explicit low reasoning_effort levels for $provider/$modelId",
+		({ provider, modelId }) => {
+			const model = getModels(provider).find((candidate) => candidate.id === modelId);
+			expect(model).toBeDefined();
+			if (!model) throw new Error(`Missing model: ${provider}/${modelId}`);
+
+			expect(model.thinkingLevelMap).toMatchObject({
+				minimal: null,
+				low: "low",
 				medium: null,
 				high: "high",
 				xhigh: null,
