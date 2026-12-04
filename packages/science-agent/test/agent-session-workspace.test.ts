@@ -20,7 +20,7 @@ describe("AgentSession workspace switching", () => {
 	beforeEach(async () => {
 		tempDir = join(tmpdir(), `sa-workspace-switch-${Date.now()}`);
 		mkdirSync(tempDir, { recursive: true });
-		const model = getModel("anthropic", "claude-sonnet-4-5")!;
+		const model = getModel("anthropic", "claude-sonnet-4-6")!;
 		const agent = new Agent({
 			streamFn: streamSimple,
 			initialState: { model, systemPrompt: "Test", tools: [] },
