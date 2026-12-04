@@ -101,6 +101,7 @@ import { FooterDataProvider, type ReadonlyFooterDataProvider } from "../../core/
 import { configureHttpDispatcher, formatHttpIdleTimeoutMs } from "../../core/http-dispatcher.ts";
 import { type AppKeybinding, KeybindingsManager } from "../../core/keybindings.ts";
 import { createCompactionSummaryMessage, createCustomMessage } from "../../core/messages.ts";
+import { autoRefreshModelData } from "../../core/model-data-auto-refresh.ts";
 import { getModelDataCacheDir } from "../../core/model-data-cache.ts";
 import {
 	defaultModelPerProvider,
@@ -1182,6 +1183,19 @@ export class InteractiveMode {
 			const timeout = setTimeout(() => controller.abort(), 15_000);
 			void refreshModelCatalogs(this.session.modelRuntime, controller.signal)
 				.then(() => this.updateAvailableProviderCount())
+				.catch(() => {})
+				.finally(() => clearTimeout(timeout));
+		}
+
+		if (!process.env.SA_OFFLINE && this.settingsManager.getModelDataAutoRefresh()) {
+			const controller = new AbortController();
+			const timeout = setTimeout(() => controller.abort(), 120_000);
+			void autoRefreshModelData(getAgentDir(), { signal: controller.signal })
+				.then((result) => {
+					if (!result.updated) return;
+					const generated = result.generatedAt ? `, generated ${result.generatedAt}` : "";
+					this.showStatus(`Model catalog updated${generated}. Restart ${APP_NAME} to use the new models.`);
+				})
 				.catch(() => {})
 				.finally(() => clearTimeout(timeout));
 		}

@@ -967,6 +967,10 @@ export class SettingsManager {
 		return this.settings.showCacheMissNotices ?? SETTINGS_DEFAULTS.showCacheMissNotices;
 	}
 
+	getModelDataAutoRefresh(): boolean {
+		return this.settings.modelDataAutoRefresh ?? SETTINGS_DEFAULTS.modelDataAutoRefresh;
+	}
+
 	getExternalEditorCommand(): string {
 		const configuredEditor = this.settings.externalEditor;
 		if (typeof configuredEditor === "string" && configuredEditor.trim() !== "") {

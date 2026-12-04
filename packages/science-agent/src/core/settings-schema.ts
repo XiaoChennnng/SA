@@ -332,6 +332,13 @@ export const SettingsSchema = Type.Object(
 				default: SETTINGS_DEFAULTS.showCacheMissNotices,
 			}),
 		),
+		modelDataAutoRefresh: Type.Optional(
+			Type.Boolean({
+				description:
+					"Check the published model catalog at startup and download updates in the background. Downloaded models apply on the next start.",
+				default: SETTINGS_DEFAULTS.modelDataAutoRefresh,
+			}),
+		),
 		externalEditor: Type.Optional(
 			Type.String({ description: "Command for Ctrl+G external editor; takes precedence over VISUAL and EDITOR." }),
 		),

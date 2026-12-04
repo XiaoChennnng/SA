@@ -5,6 +5,7 @@
 ### Added
 
 - New `/update` command checks the published SA release and installs the latest version through the active package manager after you confirm. `/update models` downloads the newest model catalog from the repository into the SA config directory and applies it on the next start, so the model list can be refreshed without updating SA.
+- The `modelDataAutoRefresh` setting (default off) checks the published model catalog once a day at interactive startup and downloads a newer catalog in the background. Downloaded models apply on the next start, and `--offline`/`SA_OFFLINE` disables the check. A scheduled GitHub workflow also regenerates the committed catalog and opens a pull request when providers publish changes.
 
 ### Changed
 

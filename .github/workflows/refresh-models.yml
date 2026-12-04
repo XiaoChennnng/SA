@@ -1,0 +1,83 @@
+name: Refresh model catalog
+
+on:
+  schedule:
+    # Daily at an off-minute to avoid the top-of-hour runner spike.
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-model-catalog
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Regenerate model catalog
+        run: npm run generate:models
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if git diff --quiet -- packages/ai/src/providers/data packages/ai/src/models.generated.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check
+        if: steps.changes.outputs.changed == 'true'
+        id: check
+        continue-on-error: true
+        run: npm run check
+
+      - name: Open pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="automation/refresh-model-catalog-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add packages/ai/src/providers/data packages/ai/src/models.generated.ts
+          git commit -m "fix(ai): refresh bundled model catalog"
+          git push origin "$branch"
+
+          status="passed"
+          if [ "${{ steps.check.outcome }}" = "failure" ]; then
+            status="failed"
+          fi
+
+          gh pr create --base main --head "$branch" \
+            --title "fix(ai): refresh bundled model catalog" \
+            --body "Automated refresh of the bundled model catalog from the upstream provider listings.
+
+          \`npm run check\`: **${status}**
+
+          If the check failed, update test fixtures for removed or renamed model IDs before merging. Merging makes the catalog available to \`/update models\`."
+
+      - name: Fail when the catalog needs follow-up
+        if: steps.changes.outputs.changed == 'true' && steps.check.outcome == 'failure'
+        run: |
+          echo "::error::The model catalog changed but npm run check failed. Update test fixtures in the pull request."
+          exit 1

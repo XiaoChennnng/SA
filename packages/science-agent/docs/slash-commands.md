@@ -60,6 +60,8 @@ Review a session before exporting it. Sessions can contain prompts, tool argumen
 | `/update [models]` | `/update` checks the published SA release and installs the latest version after confirmation. `/update models` downloads the newest model catalog into the SA config directory and applies it on the next start, so new models appear without updating SA |
 | `/quit` | Quit SA |
 
+Set `modelDataAutoRefresh` to `true` to run the catalog check automatically once a day at interactive startup. Downloaded models still apply on the next start, and `--offline`/`SA_OFFLINE` disables the check.
+
 ## Commands added by resources
 
 - Extensions can register commands with their own arguments and completion behavior.

@@ -109,27 +109,36 @@ export interface ModelDataRefreshResult {
 	dir: string;
 }
 
-async function downloadModelDataFile(url: string): Promise<Buffer> {
-	const response = await fetchWithRetry(url, undefined, { timeoutMs: MODEL_DATA_TIMEOUT_MS });
+export interface RemoteModelDataManifest {
+	generatedAt?: string;
+	files?: Record<string, string>;
+}
+
+async function downloadModelDataFile(url: string, signal?: AbortSignal): Promise<Buffer> {
+	const response = await fetchWithRetry(url, signal ? { signal } : undefined, { timeoutMs: MODEL_DATA_TIMEOUT_MS });
 	if (!response.ok) {
 		throw new Error(`Download failed with HTTP ${response.status}: ${url}`);
 	}
 	return Buffer.from(await response.arrayBuffer());
 }
 
-// Downloads the model catalog committed on the fork's main branch into destDir.
-// Every file is checksum-verified before anything is written, and the manifest is written last.
-export async function refreshModelData(destDir: string): Promise<ModelDataRefreshResult> {
-	const manifestBuffer = await downloadModelDataFile(`${MODEL_DATA_RAW_BASE}/.manifest.json`);
-	let manifest: { generatedAt?: string; files?: Record<string, string> };
+// Reads the manifest for the catalog committed on the fork's main branch without downloading the data files.
+export async function fetchRemoteModelDataManifest(signal?: AbortSignal): Promise<RemoteModelDataManifest> {
+	const manifestBuffer = await downloadModelDataFile(`${MODEL_DATA_RAW_BASE}/.manifest.json`, signal);
 	try {
-		manifest = JSON.parse(manifestBuffer.toString("utf8")) as {
-			generatedAt?: string;
-			files?: Record<string, string>;
-		};
+		return JSON.parse(manifestBuffer.toString("utf8")) as RemoteModelDataManifest;
 	} catch {
 		throw new Error("Model data manifest is not valid JSON");
 	}
+}
+
+// Downloads the model catalog committed on the fork's main branch into destDir.
+// Every file is checksum-verified before anything is written, and the manifest is written last.
+export async function refreshModelData(
+	destDir: string,
+	options: { signal?: AbortSignal } = {},
+): Promise<ModelDataRefreshResult> {
+	const manifest = await fetchRemoteModelDataManifest(options.signal);
 
 	const names = Object.keys(manifest.files ?? {}).filter(isSafeModelDataFileName);
 	if (names.length === 0) {
@@ -138,7 +147,7 @@ export async function refreshModelData(destDir: string): Promise<ModelDataRefres
 
 	const downloaded = new Map<string, Buffer>();
 	for (const name of names) {
-		const buffer = await downloadModelDataFile(`${MODEL_DATA_RAW_BASE}/${name}`);
+		const buffer = await downloadModelDataFile(`${MODEL_DATA_RAW_BASE}/${name}`, options.signal);
 		const expected = manifest.files?.[name];
 		if (expected) {
 			const actual = createHash("sha256").update(buffer).digest("hex");
