@@ -68,13 +68,17 @@ jobs:
             status="failed"
           fi
 
-          gh pr create --base main --head "$branch" \
+          # delete the pushed branch when PR creation fails, so failed runs do not leave orphan branches behind
+          if ! gh pr create --base main --head "$branch" \
             --title "fix(ai): refresh bundled model catalog" \
             --body "Automated refresh of the bundled model catalog from the upstream provider listings.
 
           \`npm run check\`: **${status}**
 
-          If the check failed, update test fixtures for removed or renamed model IDs before merging. Merging makes the catalog available to \`/update models\`."
+          If the check failed, update test fixtures for removed or renamed model IDs before merging. Merging makes the catalog available to \`/update models\`."; then
+            git push origin --delete "$branch" || true
+            exit 1
+          fi
 
       - name: Fail when the catalog needs follow-up
         if: steps.changes.outputs.changed == 'true' && steps.check.outcome == 'failure'
