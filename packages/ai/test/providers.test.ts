@@ -183,7 +183,6 @@ describe("builtin providers", () => {
 			["github-copilot", "gpt-5.6-sol"],
 			["github-copilot", "claude-opus-5.5"],
 			["github-copilot", "claude-opus-4.8"],
-			["github-copilot", "kimi-k3"],
 			["deepseek", "deepseek-v4-pro"],
 			["openrouter", "openai/gpt-5.6-terra"],
 		] as const;
@@ -194,7 +193,7 @@ describe("builtin providers", () => {
 			["anthropic", "claude-sonnet-4-6"],
 			["google", "gemini-2.5-pro"],
 			["opencode", "gpt-5.2"],
-			["opencode", "claude-sonnet-4-5"],
+			["opencode", "claude-sonnet-4-6"],
 			["github-copilot", "claude-sonnet-4.6"],
 			["deepseek", "deepseek-flash"],
 			["openrouter", "anthropic/claude-opus-5"],
@@ -250,7 +249,9 @@ describe("builtin providers", () => {
 				);
 			}
 		}
-		expect(models.getModel("github-copilot", "kimi-k3")?.compat).not.toHaveProperty("supportsMidConvoToolAdditions");
+		expect(models.getModel("github-copilot", "kimi-k3.1-pro")?.compat).not.toHaveProperty(
+			"supportsMidConvoToolAdditions",
+		);
 		expect(models.getModel("openrouter", "openai/gpt-5.6-terra")?.compat).not.toHaveProperty(
 			"supportsMidConvoToolAdditions",
 		);

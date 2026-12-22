@@ -42,7 +42,9 @@ describe("Anthropic adaptive thinking model metadata", () => {
 					// #11121: MiniMax models with catalog effort levels require adaptive thinking.
 					modelId.startsWith("minimax/") ||
 					modelId.startsWith("minimax-cn/") ||
-					/(opus[-.](4[-.][678]|5)|sonnet[-.]4[-.]6|sonnet[-.]5|haiku[-.]5[-.]5|fable[-.]5)/.test(modelId),
+					/(opus[-.](4[-.][678]|5)|sonnet[-.]4[-.]6|sonnet[-.]5|haiku[-.]5[-.]5|fable[-.]5|mythos[-.]5)/.test(
+						modelId,
+					),
 			),
 		);
 	});
